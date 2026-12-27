@@ -7,6 +7,12 @@
 - 问答、只读检查和小改动直接完成，按影响范围验证。跳过建任务、规划和归档流程。
 - 多文件或架构改动先读代码，再列出目标、受影响文件、预计改动行数和验证方案。只确认一次，获批后实施。续接沿用已确认范围，只有范围实质变化才重新确认。
 
+## 设计与目录
+
+- 界面改动先读 [DESIGN.md](DESIGN.md)。新界面按 Design-First 和跨模型视觉抽卡（Cross-Model Visual Gacha）流程，由规划模型写约束，生图模型出候选，人工选定后把决策写回契约，再实现。Web 用 Tailwind CSS v4、shadcn/ui 变体和 Radix 原语，清除旧全局控件样式。原生桌面遵循长桥 `nsh-design-guides`。
+- 多端入口放 `apps/{web,desktop,android,openwrt}`。共享模块、协议、部署、测试与脚本分别放 `crates/`、`proto/`、`deploy/`、`tests/`、`tools/`。设计资料放 `docs/design/`，旧材料归入 `docs/archive/`。
+- 多端项目按[预检范围](README.md#预检范围)在本地和 CI 同步启用 `--multi-app` 和适用的 `--i18n DIR`。检查顶层目录、旧目录回流、翻译键与占位符、Markdown 链接与锚点。工具、方法论和跨 Agent Skill 同步脚本见 [awesome-workflow](https://github.com/r1172464137/awesome-workflow)。
+
 ## 分工和评审
 
 默认由当前会话完成开发和检查。用户指定协作工具时只使用指定工具。多模型协作时遵守以下分工。
@@ -25,6 +31,9 @@
 
 ## Git 与发布授权
 
+- 从最新 `main` 切出功能分支或发布分支（如 `feat/vX.Y.Z`）。禁止直接在 `main` 开发。
 - 提交标题和正文使用英文，遵循 Conventional Commits。标题简短，格式为 `type(scope): imperative summary`，例如 `fix(parser): preserve empty fields`。复杂改动在正文说明原因和验证结果。
 - 按功能保留独立、原子化的提交，严禁压缩提交历史（squash）。
+- 全量门禁通过、零上下文全量盲审与增量验收两轮封板后，才可按授权执行 `git merge --no-ff` 合回 `main`。在验证过的合并提交上打标签、发 Release。
+- 需要 GHCR 多架构镜像时，按[发布清单](docs/RELEASE_CHECKLIST.md)从同一 Release 下载并校验 SHA-256。只给发布作业的内置 `GITHUB_TOKEN` 授予 `packages: write` 权限，无需本地 PAT。
 - 验证结束后报告执行命令、结果和未覆盖项，随后停止。未经用户明确指示，禁止提交、推送、打标签、发布、归档或写入工作日志。实现方案获批或 CI 通过均不授予上述权限。

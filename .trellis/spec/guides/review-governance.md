@@ -13,7 +13,7 @@
 
 ## 置信度和证据
 
-评分借鉴 Anthropic [Claude Code 的 `/code-review`](https://github.com/anthropics/claude-code/blob/main/plugins/code-review/README.md) 的置信度筛选思路。本模板采用以下尺度。
+评分借鉴 Anthropic [Claude Code 的 `/code-review`](https://github.com/anthropics/claude-plugins-official/blob/main/plugins/code-review/README.md) 的置信度筛选思路。本模板采用以下尺度。
 
 | 分数 | 证据强度 |
 | --- | --- |

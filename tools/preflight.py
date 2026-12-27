@@ -1,7 +1,8 @@
-"""检查项目根文件、Markdown 本地链接和交付快照。仅使用 Python 标准库。"""
+"""检查项目根文件、Markdown 本地链接和交付快照，可选检查多端目录与 i18n。仅使用 Python 标准库。"""
 
 import argparse
 import html
+import json
 import re
 import sys
 import unicodedata
@@ -10,7 +11,14 @@ from pathlib import Path
 from urllib.parse import unquote
 
 ROOT_DOCS = ("README.md", "CHANGELOG.md", "SECURITY.md")
-DEFAULT_PATHS = (*ROOT_DOCS, "docs", ".trellis/spec")
+DEFAULT_PATHS = (*ROOT_DOCS, "AGENTS.md", "DESIGN.md", "docs", ".trellis/spec")
+MULTI_APP_DIRS = {"apps", "crates", "deploy", "docs", "proto", "tests", "tools"}
+LEGACY_APPS = {"web", "desktop", "android", "openwrt"}
+TOOL_DIRS = {
+    ".git", ".github", ".trellis", ".agents", ".cargo", ".venv", ".pytest_cache",
+    ".ruff_cache", "__pycache__", "node_modules", "target", "dist", "build", "coverage",
+}
+PLACEHOLDER = re.compile(r"\{\{\s*([\w.-]+)\s*\}\}|\{([\w.-]+)\}")
 
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
 CODE = re.compile(r"(`+)(.+?)\1")
@@ -97,6 +105,22 @@ def link_error(root: Path, source: Path, url: str) -> str | None:
     return None
 
 
+def locale_messages(path: Path) -> dict[tuple[str, ...], list[tuple[str, str]]]:
+    messages = {}
+
+    def visit(value: object, key: tuple[str, ...]) -> None:
+        if isinstance(value, dict) and value:
+            for name, child in value.items():
+                visit(child, (*key, name))
+            return
+        if not key or not isinstance(value, str):
+            raise ValueError(f"{'.'.join(key) or '<root>'} 应为非空对象或字符串叶节点")
+        messages[key] = sorted(PLACEHOLDER.findall(value))
+
+    visit(json.loads(path.read_text(encoding="utf-8-sig")), ())
+    return messages
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -108,6 +132,8 @@ def main() -> int:
     notices.add_argument("--require-notice", action="store_true", help="要求第三方声明")
     notices.add_argument("--skip-notice", action="store_true", help="跳过声明和快照中的声明")
     parser.add_argument("--snapshot", type=Path, help="核对快照内的根文件和 docs/ 文件")
+    parser.add_argument("--multi-app", action="store_true", help="检查多端仓库顶层目录与旧路径")
+    parser.add_argument("--i18n", type=Path, metavar="DIR", help="比对目录下各语言 JSON 的键与占位符")
     parser.add_argument("--paths", nargs="+", help="指定要扫描的 Markdown 文件或目录")
     args = parser.parse_args()
     root = args.root.resolve()
@@ -157,6 +183,42 @@ def main() -> int:
                 errors.append(f"{name}:{number} {error} {url}")
 
     summary = f"根文件 {len(root_files)} 个，Markdown {len(sources)} 个，本地链接 {link_count} 个"
+    if args.multi_app:
+        directories = {path.name for path in root.iterdir() if path.is_dir()}
+        for name in sorted(directories & LEGACY_APPS):
+            errors.append(f"旧目录 {name}/ 回流，请迁至 apps/{name}/")
+        for name in sorted(directories - MULTI_APP_DIRS - TOOL_DIRS - LEGACY_APPS):
+            errors.append(f"顶层目录 {name}/ 不在多端项目白名单中")
+        summary += "，多端目录已检查"
+
+    if args.i18n:
+        directory = (root / args.i18n).resolve()
+        if not directory.is_relative_to(root) or not directory.is_dir():
+            parser.error(f"请指定仓库内的翻译目录 {args.i18n}")
+        catalogs = sorted(directory.glob("*.json"))
+        if len(catalogs) < 2:
+            errors.append(f"{args.i18n} 至少需要两个语言 JSON 文件")
+        for path in catalogs:
+            try:
+                messages = locale_messages(path)
+            except ValueError as error:
+                errors.append(f"{path.name} {error}")
+                break
+            if path == catalogs[0]:
+                baseline = messages
+                continue
+            for key in sorted(baseline.keys() | messages.keys()):
+                label = ".".join(key)
+                if key not in messages:
+                    errors.append(f"{path.name} 缺少键 {label}")
+                    continue
+                if key not in baseline:
+                    errors.append(f"{path.name} 多出键 {label}")
+                    continue
+                if messages[key] != baseline[key]:
+                    errors.append(f"{path.name} {label} 占位符与 {catalogs[0].name} 不一致")
+        summary += f"，i18n {len(catalogs)} 个文件"
+
     if args.snapshot:
         snapshot = (root / args.snapshot).resolve()
         if not snapshot.is_dir():

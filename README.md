@@ -2,32 +2,30 @@
 
 把能自动判断的事交给 CI，把需要独立判断的事交给评审。适用于 Rust、Go、TypeScript、Python 和多仓库项目，无需安装特定的 AI 工具或 Trellis。
 
-配套的 [awesome-workflow](https://github.com/r1172464137/awesome-workflow) 收录了实用工具、五阶段方法论手册、设计参考和跨 Agent 的 Skill 同步脚本。
+配套的 [awesome-workflow](https://github.com/r1172464137/awesome-workflow) 收录了实用工具、五阶段方法论手册、[真实工程踩坑与社区实践手册](https://github.com/r1172464137/awesome-workflow/blob/main/docs/pitfalls-playbook.md)、设计参考和跨 Agent 的 Skill 同步脚本。
 
 ## 三分钟接入
 
 1. 用 GitHub 的 **Use this template** 创建仓库，或复制[文件导航](#文件导航)中的文件，保留隐藏目录，跳过 `.git/`。已有项目先合并同名文件，保留项目自己的许可和署名。
 2. 在 [AGENTS.md](AGENTS.md) 填好项目范围和 `{{TOOLCHAIN_AND_COMMANDS}}`。在 [ci.yml](.github/workflows/ci.yml) 启用对应语言的作业，替换 `{{...}}`，删掉不用的示例。多仓库项目逐仓运行 CI，评审时列出每个仓库的冻结版本。
-3. 在[发布清单](docs/RELEASE_CHECKLIST.md)填好目标环境、产物与冒烟命令，确认[安全报告渠道](SECURITY.md)可用。将本页和[变更记录](CHANGELOG.md)改成项目内容。
+3. 在 [docs/ROADMAP.md](docs/ROADMAP.md) 填写当前里程碑主题，在[发布清单](docs/RELEASE_CHECKLIST.md)填好目标环境、产物与冒烟命令，确认[安全报告渠道](SECURITY.md)可用。将本页和[变更记录](CHANGELOG.md)改成项目内容。
 4. 在仓库根目录用 Python 3.10+ 运行预检。看到 `PASS` 后，再运行项目的格式检查、静态检查、测试和构建。
 
 ```sh
 python3 tools/preflight.py
 ```
 
-## 分支与设计
+## 版本轨道、分支与设计
 
-从最新 `main` 切出功能分支或发布分支（如 `feat/vX.Y.Z`），禁止直接在 `main` 开发。按功能保留原子化的英文 Conventional Commits。
+- **四阶段版本轨道与自动分诊**：遵循 `alpha → beta → rc → stable`。维护者只需持续提出问题与需求，由 AI 按“单版本主题聚焦、小步快跑”自动归类至 [docs/ROADMAP.md](docs/ROADMAP.md)。
+- **分支规范**：从最新 `main` 切出功能分支或发布分支（如 `feat/vX.Y.Z`），禁止直接在 `main` 开发。按功能保留原子化的英文 Conventional Commits。
+- **设计前置（Design-First）**：规划模型写任务、真实字段和约束，生图模型按同一提示词给出候选图，人工比较后把决定写入 [DESIGN.md](DESIGN.md)（跨模型视觉抽卡 Cross-Model Visual Gacha）。Web 控制台使用 Tailwind CSS v4、shadcn/ui 变体和 Radix 交互，清除旧全局控件样式。原生桌面按长桥 `nsh-design-guides` 单独设计。
 
-涉及界面时采用设计前置（Design-First）。规划模型写任务、真实字段和约束，生图模型按同一提示词给出候选图，人工比较后把决定写入 [DESIGN.md](DESIGN.md)。这一步称为跨模型视觉抽卡（Cross-Model Visual Gacha）。Web 控制台使用 Tailwind CSS v4、shadcn/ui 变体和 Radix 交互，清除旧全局控件样式。原生桌面按长桥 `nsh-design-guides` 单独设计。
+## 里程碑验收（L1 / L2 / L3 分级）
 
-## 里程碑验收
-
-- **先过确定性门禁。** 本地和 CI 运行相同命令。通过后冻结代码和复现环境，再让另一模型在空白会话里独立评审，减少共同盲点。
-- **统一判断。** 置信度 `>= 80` 且证据完整的问题才进入正式分级。P0 阻断发布，P1 阻断试用和 Beta，P2 公开已知限制或排入待办。由一名负责人核实并锁定修复范围。
-- **通常只评两轮。** 第一轮全量盲审，第二轮只验收修复和相关回归。重大版本可手动加一次只拦 P0 的终审。详见[评审流程和可复制提示词](.trellis/spec/guides/review-governance.md#盲审提示词)。
-
-全量门禁通过、零上下文全量盲审与增量验收两轮封板后，经授权用 `git merge --no-ff` 合回 `main`。核对合并提交和 CI，在该提交打标签并发布 Release。需要多架构镜像时，按[发布清单](docs/RELEASE_CHECKLIST.md#可选的-ghcr-发布作业)用 GitHub Actions 下载并逐包校验 Release 归档的 SHA-256，再用内置 `GITHUB_TOKEN` 推送 GHCR，无需本地 PAT。
+- **开发期 L1/L2 自动兜底**：每个功能提交在本地和 CI 运行相同的门禁、单测、仿真集成与容器冒烟，不在单个小项完成后反复打扰维护者人工实测。
+- **零上下文独立盲审**：门禁通过后冻结代码和复现环境，让另一模型在空白会话里独立评审。置信度 `>= 80` 且证据完整的问题进入正式分级（P0 阻断发布，P1 阻断试用和 Beta，P2 公开已知限制或排入待办），由一名负责人核实并锁定修复范围。每个里程碑默认限「全量盲审 + 增量验收」两轮（重大版本可手动加一次只拦 P0 的终审），详见[评审流程和可复制提示词](.trellis/spec/guides/review-governance.md#盲审提示词)。
+- **版本合流一次性 L3 验收与发布**：里程碑合流封板后，由维护者按[发布清单](docs/RELEASE_CHECKLIST.md)做一次真机验收；获授权后用 `git merge --no-ff` 合回 `main`，在合并提交打标签并发布 Release。需要多架构镜像时，按[发布清单](docs/RELEASE_CHECKLIST.md#可选的-ghcr-发布作业)用 GitHub Actions 下载并逐包校验 Release 归档的 SHA-256，再用内置 `GITHUB_TOKEN` 推送 GHCR，无需本地 PAT。
 
 ## 多端项目目录
 
@@ -63,13 +61,14 @@ python3 tools/preflight.py --multi-app --i18n apps/web/src/locales
 | 路径 | 用途 |
 | --- | --- |
 | [README.md](README.md) | 接入步骤和预检选项 |
-| [AGENTS.md](AGENTS.md) | AI 工作边界、工具链和人工授权 |
+| [AGENTS.md](AGENTS.md) | AI 工作边界、版本分诊、工具链和人工授权 |
 | [DESIGN.md](DESIGN.md) | Web 和原生桌面的设计契约与验收清单 |
-| [.trellis/spec/guides/index.md](.trellis/spec/guides/index.md) | 改动前的检查入口 |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | 四阶段版本轨道与单主题里程碑规划模板 |
+| [.trellis/spec/guides/index.md](.trellis/spec/guides/index.md) | 修改前检查与高频防踩坑红线 |
 | [.trellis/spec/guides/review-governance.md](.trellis/spec/guides/review-governance.md) | 分级、举证、盲审和验收规则 |
 | [tools/preflight.py](tools/preflight.py) | 仅依赖 Python 标准库的预检 |
 | [.github/workflows/ci.yml](.github/workflows/ci.yml) | 推送和拉取请求的 CI 门禁 |
-| [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) | 发布签核和已知问题披露 |
+| [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) | L1/L2/L3 发布签核和已知问题披露 |
 | [CHANGELOG.md](CHANGELOG.md) | 面向使用者的变更记录 |
 | [SECURITY.md](SECURITY.md) | 私下报告安全问题的渠道 |
 | [LICENSE](LICENSE) | 模板本身的 MIT 许可 |

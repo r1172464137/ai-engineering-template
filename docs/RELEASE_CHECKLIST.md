@@ -1,27 +1,31 @@
 # 发布签核清单
 
-版本 `{{VERSION}}` · 冻结版本或多仓库清单 `{{REVISION}}` · 负责人 `{{OWNER}}`
+版本 `{{VERSION}}` · 阶段 `alpha / beta / rc / stable` · 冻结版本或多仓库清单 `{{REVISION}}` · 负责人 `{{OWNER}}`
 
-## 分支与验收
+## L1 / L2 自动门禁与评审（开发期兜底）
 
-- [ ] **分支**　从最新 `main` 切功能或发布分支（如 `feat/vX.Y.Z`）。确认没有直接在 `main` 开发，保留按功能拆分的英文 Conventional Commits。
+- [ ] **版本与分支**　确认版本号符合 `alpha → beta → rc → stable` 轨道且目标范围与 [ROADMAP.md](ROADMAP.md) 对齐。从最新 `main` 切出功能或发布分支（如 `feat/vX.Y.Z`），禁止直接在 `main` 开发，保留按功能拆分的英文 Conventional Commits。
 - [ ] **设计**　涉及界面时，按 [DESIGN.md](../DESIGN.md) 核对 Design-First 和跨模型视觉抽卡（Cross-Model Visual Gacha）的选定方案，用实际数据分别验收 Web 和原生桌面。设计依据见 `docs/design/`，旧稿归入 `docs/archive/`。
 - [ ] **目录与翻译**　多端项目确认各端在 `apps/` 下，顶层目录符合[约定](../README.md#多端项目目录)。本地与 CI 使用相同的 `--multi-app` 和适用的 `--i18n DIR`，检查旧目录回流、翻译键和占位符差异、文档断链。
-- [ ] **门禁**　在冻结版本运行 `python3 tools/preflight.py`、格式检查、静态检查、测试和构建，确认 CI 通过并附上结果。
-- [ ] **评审**　按[评审规范](../.trellis/spec/guides/review-governance.md)完成第一轮零上下文全量盲审和单人分诊。第二轮只做增量验收。锁定的 P0/P1 已复测关闭，修复差异和回归用例已验收。若手动启用重大版本终审，确认无新增阻断 P0。
+- [ ] **L1/L2 门禁**　在冻结版本运行 `python3 tools/preflight.py`、格式检查、静态检查、单元测试、仿真集成测试和构建，确认 CI 通过并附上结果。
+- [ ] **独立盲审**　按[评审规范](../.trellis/spec/guides/review-governance.md)完成第一轮零上下文全量盲审和单人分诊。第二轮只做增量验收。锁定的 P0/P1 已复测关闭，修复差异和回归用例已验收。若手动启用重大版本终审，确认无新增阻断 P0。
 - [ ] **合并**　全量门禁通过并完成两轮封板后，获授权再从 `main` 执行 `git merge --no-ff feat/vX.Y.Z`。核对合并结果、提交号与 CI，若有额外差异，先复验受影响部分。
 
-## 产物与发布
+## L3 一次性真机验收与发布（每版本合流后执行 1 次）
 
-- [ ] **许可与声明**　核对许可、第三方清单和实际随包文件。需要声明时加 `--require-notice`。用 `--snapshot <解包目录>` 核对根文档与 `docs/` 是否齐全。
-- [ ] **产物**　核对 `{{ARTIFACTS}}` 的版本、平台与文件名。生成 SHA-256 清单，重新读取待分发文件，逐个比对摘要。可用 `sha256sum -c SHA256SUMS` 或 PowerShell 的 `Get-FileHash -Algorithm SHA256`。
-- [ ] **真实环境**　在 `{{TARGET_ENVIRONMENTS}}` 安装待分发产物，运行 `{{SMOKE_COMMANDS}}`，核对核心流程以及适用的升级、回滚路径。
+- [ ] **许可、声明与发行包瘦身**　核对许可、第三方清单和实际随包文件（需要声明时加 `--require-notice`）。确认终端发行包只包含运行必需文件和合规许可，未夹带仓库 `docs/`、`apps/`、`tools/`、`Cargo.lock` 等开发杂物；如需文档快照校验再用 `--snapshot <解包目录>` 核对。
+- [ ] **产物与摘要**　核对 `{{ARTIFACTS}}` 的版本、平台与文件名。生成 SHA-256 清单，重新读取待分发文件，逐个比对摘要（`sha256sum -c SHA256SUMS` 或 PowerShell `Get-FileHash -Algorithm SHA256`）。
+- [ ] **真实环境与首次上手体检**　在 `{{TARGET_ENVIRONMENTS}}` 安装待分发产物并运行 `{{SMOKE_COMMANDS}}`，覆盖：
+  - 最小权限容器（`read_only: true`、`cap_drop: [ALL]`、非 root UID）初始化与重启持久化；
+  - 真实反代 / 公网 NAT 下的登录刷新持久化（Cookie）、弹层交互与连接/断开闭环；
+  - 桌面安装器（无黑框、依赖齐备）或移动端正式签名包覆盖安装，以及首次上手路径体检；
+  - 发现的新槽点直接交给总控自动排入后续 [ROADMAP.md](ROADMAP.md)，不打断当前封板（P0 阻断除外）。
 - [ ] **披露与签核**　核对[变更记录](../CHANGELOG.md)，填写下方已知问题和未覆盖范围。报告结论，等待用户明确授权发布。
 - [ ] **发布**　获明确授权后，从上述 `main` 合并提交打标签，核对标签指向。把归档与 `SHA256SUMS` 一起发布到同一 GitHub Release。发布镜像时核对 GHCR 的版本标签、平台清单和摘要。
 
 ## 可选的 GHCR 发布作业
 
-以下示例仅适用于归档根目录含静态可执行文件 `app` 的项目。按项目替换文件名，再把代码块保存为 `.github/workflows/ghcr.yml`。归档名采用 `app-linux-amd64.tar.gz` 和 `app-linux-arm64.tar.gz`，`SHA256SUMS` 由 `sha256sum app-linux-*.tar.gz` 生成。例中版本标签形如 `v1.2.3`。
+以下示例适用于静态二进制 `app` 的项目（按需替换为静态 musl + `alpine` 基底以包含 `ca-certificates` 与 `tzdata`，或纯静态 `scratch`）。归档名采用 `app-linux-amd64.tar.gz` 和 `app-linux-arm64.tar.gz`，`SHA256SUMS` 由 `sha256sum app-linux-*.tar.gz` 生成。例中版本标签形如 `v1.2.3`。
 
 ```yaml
 name: GHCR
@@ -62,6 +66,7 @@ jobs:
           FROM scratch
           ARG TARGETARCH
           COPY --chmod=755 ${TARGETARCH}/app /app
+          USER 65532:65532
           ENTRYPOINT ["/app"]
           DOCKERFILE
           docker buildx imagetools inspect "$image"

@@ -2,7 +2,7 @@
 
 自用的 AI 协作项目起步模板，包含规则文件、预检脚本、CI、路线图和发布清单。不绑定特定语言或 AI 工具，适用于 Rust、Go、TypeScript、Python 和多端仓库。
 
-完整流程说明、踩坑记录和 Skill 同步脚本放在 [awesome-workflow](https://github.com/r1172464137/awesome-workflow)。
+仓库根目录的 [AGENTS.md](AGENTS.md) 负责项目范围、工具链、门禁和发布权限，可独立使用。跨项目的工作习惯可选用 [全局 AGENTS.md](https://github.com/r1172464137/awesome-workflow/blob/main/templates/global/AGENTS.md)，按 [安装说明](https://github.com/r1172464137/awesome-workflow#两份-agentsmd-怎么用) 单独配置。完整流程、踩坑记录和 Skill 同步脚本见 [awesome-workflow](https://github.com/r1172464137/awesome-workflow)。
 
 ## 怎么用
 

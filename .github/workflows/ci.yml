@@ -17,6 +17,32 @@ jobs:
           python-version: "3.13"
       # 需要随附第三方声明时，在命令末尾加 --require-notice。
       - run: python3 tools/preflight.py
+      - name: Secret pattern guardrail
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, sys
+          secret_re = re.compile(
+              r"-----BEGIN (?:RSA |EC |OPENSSH |PRIVATE )?KEY-----|"
+              r"ghp_[A-Za-z0-9]{36}|"
+              r"github_pat_[A-Za-z0-9_]{20,}|"
+              r"sk-[A-Za-z0-9]{32,}"
+          )
+          leaks = []
+          for p in pathlib.Path(".").rglob("*"):
+              if not p.is_file() or ".git" in p.parts:
+                  continue
+              try:
+                  text = p.read_text(encoding="utf-8")
+              except UnicodeDecodeError:
+                  continue
+              if secret_re.search(text):
+                  leaks.append(str(p))
+          if leaks:
+              for item in leaks:
+                  print("SECRET GUARDRAIL ERROR:", item)
+              sys.exit(1)
+          print("PASS: secret pattern guardrail clean.")
+          PY
 
   # 按需取消对应作业的注释，替换 {{...}} 并对齐项目的本地命令。
 

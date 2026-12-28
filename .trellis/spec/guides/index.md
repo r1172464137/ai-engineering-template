@@ -10,5 +10,6 @@
 - **公网、NAT 与反代**：禁止用入站源 IP 替代密码学身份认证（`MASQUERADE`/分流/CGNAT 下源 IP 天然漂移）；限流仅采信显式配置的 `TRUSTED_PROXIES` 转发头。
 - **跨端客户端**：默认单地址自动发现与自然语言诊断；Android 前台/VPN 服务使用显式 `ACTION_DISCONNECT` Intent 主动停止（勿仅依赖 `stopService()` 触发 `onDestroy()`）；Windows 最终以无黑框一键安装程序交付。
 - **打包与容器**：二进制发行包仅留运行文件与合规许可；容器优先静态 musl + `alpine`（或 `scratch`）并以只读、非 root 运行。
+- **多 Agent 并行防踩踏**：横向解耦模块或同契约多端任务采用 Wave 0 契约先行 + Wave 1 独立 `worktree` 并行（2–4 路），并行执行者禁止私改锁文件、共享 Schema、版本清单与编译产物；详见[并行编排规范](parallel-orchestration.md)。
 
 完整实战经验见 [awesome-workflow 踩坑手册](https://github.com/r1172464137/awesome-workflow/blob/main/docs/pitfalls-playbook.md)。涉及独立评审时，按[评审治理规范](review-governance.md)统一分级、分诊和验收。工作范围及授权见 [AGENTS.md](../../../AGENTS.md)。
